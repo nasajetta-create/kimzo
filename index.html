@@ -304,7 +304,7 @@ td.dim .sctl button{background:#fff;}
   html,body{background:#fff;}
   .wrap{max-width:none;padding:0;}
   .topbar .pill,.topbar .tbtn,#status,.tabs,.ovbar,.ovbox,#g24box,
-  .cpanel,.logsec,.bksec,.addrow,.foot,.toast,.ovl,.mtop,#hxbox,.hmob,.htb .cbtn,
+  .cpanel,.logsec,.bksec,.addrow,.foot,.toast,.ovl,.mtop,#hxbox,#hx2box,.hmob,.htb .cbtn,
   .sctl,.hidsec,#hidsec{display:none !important;}
   .sumbar .tg,.fltbar button,.cfoot .fxbtn,td.item .why .unfx{display:none !important;}
   #sumwrap .ovbar{display:flex !important;background:#fff;color:#000;border:1px solid #000;border-bottom:none;padding:4px 8px;margin-bottom:0;}
@@ -420,6 +420,7 @@ table.rt-xt{min-width:640px;font-size:13px;background:#fff;}
 <div class="tabs" id="tabs"></div>
 <div id="g24box"></div>
 <div id="hxbox"></div>
+<div id="hx2box"></div>
 <div id="fltbar"></div>
 <div class="tblbox" id="tblbox"><table id="tbl"></table></div>
 <div id="meetbox"></div>
@@ -470,7 +471,8 @@ table.rt-xt{min-width:640px;font-size:13px;background:#fff;}
 /* K1022-01：黃總流程軸（新頁籤＋各構面對照灰區）、新增 4 列、4-1-4 與 4-2-3 預填；K1008-01 為前一版 */
 /* K1008-01：進度總表（點數字篩選）、頁籤狀態文字、列狀態標籤（已定案／待修正／討論中／未開始）、
    標記待修正（fix_ 文件，四格重新定案後自動解除）、狀態說明列；K0918-05 為前一版 */
-var CODE_VERSION = "K1120-06";
+var CODE_VERSION = "K1125-01";
+/* K1125-01：構面4 新增「黃總 11/25 考核手稿對照」灰區（唯讀）：階段結算、異常合約變更單時效性、數量核算及計價控管，含 A～F 分級對照（評分基準第二輪用，討論中）；第二頁人均產值、季預算檢討待補；K1120-06 為前一版 */
 /* K1120-06：版本紀錄自動存版（當天有改就存一版、永久保留，存在 kaoji_ver 集合）、會議日自動標記、兩版比對畫面（可篩構面、只看變更、列印） */
 var firebaseConfig = {
   apiKey: "AIzaSyD8UQE3Y2AyWo3-2KXEN0xJeGswE86bebI",
@@ -919,6 +921,7 @@ var editingCell = null;
 var panelCell = null;
 var connected = false;
 var g24open = false;
+var hx2Open = false;     // 構面4「黃總 11/25 考核手稿對照」灰區展開狀態
 var hxOpen = false;      // 各構面「黃總流程軸對照」灰區展開狀態（獨立於 g24open）
 var ovOpen = false;
 var ovMode = "new";
@@ -1465,6 +1468,38 @@ function huangSym(st){
   var s = HUANG_ST[st];
   return s ? '<span class="hx-sym hx-'+st+'">'+s.sym+'</span>' : '';
 }
+/* ---------- 黃總 11/25 考核手稿（構面4，唯讀對照；A～F 屬評分基準，第二輪用，討論中） ---------- */
+var HUANG1125 = [
+ {no:"一", t:"階段結算", to:"4-1-1 合約結算",
+  g:["A 如期如質","B 時間延誤30天以內，資料齊全","C 時間延誤30天以內，資料修正補齊","D 時間延誤60天以內（手稿〃〃同上）","E 時間延誤90天以內","F 遲遲無期"],
+  n:["基礎工程到2FL完成","結構工程到屋頂板完成6個月","裝修工程到使照取得3個月完成數量結算～使照取得6個月完成點2、代扣款結算～使照取得9個月完成業主追加減帳"]},
+ {no:"二", t:"異常合約變更單時效性", to:"4-1-2 變更單K項、4-1-3 變更單J項",
+  g:["A 依時效內完成，不影響計價作業","B 時效內未能完成，不影響計價作業","C 時效內未能完成，已影響計價作業","D 遲遲無期"],
+  n:["已知未來可能產生異常，提前作業者","已發生的異常，應依事件大小由主管核定時效"]},
+ {no:"三", t:"數量核算及計價控管", to:"4-1-4 估驗計價",
+  g:[],
+  n:["數量均能提前核算","數量不足部分皆能提送計算資料釐清","數量不足即時提出變更單","各項工程施工前子呈如實建立","計價範圍部位如實控管"]}
+];
+var HUANG1125_TODO = "第二頁：四 人均產值（擬新列 4-1-6）、五 季預算檢討（擬新列 4-1-7），手稿照片待補";
+function renderHx2(){
+  var box = document.getElementById("hx2box");
+  if (!box) return;
+  if (curDim!=="m4"){ box.innerHTML = ""; return; }
+  var h = '<div class="g24"><div class="hd" data-act="hx2toggle">黃總 11/25 考核手稿對照　階段結算、變更單時效、數量計價'
+        + '<span class="tg">唯讀　討論中　點此'+(hx2Open?"收合":"展開")+'</span></div>';
+  if (hx2Open){
+    h += '<div class="bd">';
+    HUANG1125.forEach(function(x){
+      h += '<div class="l24"><b>'+esc(x.no)+'　'+esc(x.t)+'</b>　→ '+esc(x.to)+'</div>';
+      if (x.g.length) h += '<div class="l24">分級（評分基準，第二輪用）：'+x.g.map(esc).join("；")+'</div>';
+      if (x.n.length) h += '<div class="l24">'+(x.g.length?"註：":"檢核：")+x.n.map(function(y,j){ return (j+1)+" "+esc(y); }).join("；")+'</div>';
+    });
+    h += '<div class="l24" style="color:#999">'+esc(HUANG1125_TODO)+'</div>';
+    h += '</div>';
+  }
+  h += '</div>';
+  box.innerHTML = h;
+}
 /* 各構面頁：2024 灰區下方的「黃總流程軸對照」灰區（只有該構面有條目才顯示） */
 function renderHx(){
   var box = document.getElementById("hxbox");
@@ -1613,6 +1648,7 @@ function render(){
   renderTabs();
   renderG24();
   renderHx();
+  renderHx2();
   renderMeets();
   renderHuang();
   renderRoute();
@@ -2756,6 +2792,7 @@ document.addEventListener("click", function(ev){
   if (act==="ovnew"){ ovMode = "new"; renderOv(); return; }
   if (act==="ovold"){ ovMode = "old"; renderOv(); return; }
   if (act==="g24toggle"){ g24open = !g24open; renderG24(); return; }
+  if (act==="hx2toggle"){ hx2Open = !hx2Open; renderHx2(); return; }
   if (act==="hxtoggle"){ hxOpen = !hxOpen; renderHx(); return; }
   // 黃總流程軸落點 → 切到該構面並把該列捲到畫面中央、閃黃底
   if (act==="hgo"){
