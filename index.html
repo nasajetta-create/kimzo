@@ -449,7 +449,7 @@ table.rt-xt{min-width:640px;font-size:13px;background:#fff;}
 列狀態四種：已定案＝四職務都定案（標籤日期＝最後定案日）；待修正＝定案後會議有新指示（標籤日期＝會議日）；討論中＝有內容、未全部定案；未開始＝格子全空。上方進度總表點數字可跳到該構面並只顯示該狀態。<br>
 定案格可直接按「標記待修正」（不必先解鎖），選會議並填要修正什麼；修正完把該列四格都「儲存並定案」後，自動變回已定案；也可按原因後的「取消待修正」手動取消。<br>
 停檢點路線圖頁籤：上方膠囊切換路網（結構／裝修，可加路網）；點圖上的站開站卡，填四格後按儲存，點狀態標籤切換討論中／已定案；下方可改線名、加站、上下移、刪站（可復原）與編輯轉乘。<br>
-編輯架構開關可改項目與內容名稱、順序與隱藏，隱藏可復原。
+編輯架構開關可改項目與內容名稱、順序與刪除，刪除的列可在下方「已刪除的列」復原。
 </div>
 
 </div>
@@ -471,7 +471,8 @@ table.rt-xt{min-width:640px;font-size:13px;background:#fff;}
 /* K1022-01：黃總流程軸（新頁籤＋各構面對照灰區）、新增 4 列、4-1-4 與 4-2-3 預填；K1008-01 為前一版 */
 /* K1008-01：進度總表（點數字篩選）、頁籤狀態文字、列狀態標籤（已定案／待修正／討論中／未開始）、
    標記待修正（fix_ 文件，四格重新定案後自動解除）、狀態說明列；K0918-05 為前一版 */
-var CODE_VERSION = "K1125-01";
+var CODE_VERSION = "K1201-01";
+/* K1201-01：六構面編輯架構「隱藏」改名「刪除」（跳確認）、下方改「已刪除的列」可復原；資料仍是 rowmod hidden，四格內容保留；K1125-01 為前一版 */
 /* K1125-01：構面4 新增「黃總 11/25 考核手稿對照」灰區（唯讀）：階段結算、異常合約變更單時效性、數量核算及計價控管，含 A～F 分級對照（評分基準第二輪用，討論中）；第二頁人均產值、季預算檢討待補；K1120-06 為前一版 */
 /* K1120-06：版本紀錄自動存版（當天有改就存一版、永久保留，存在 kaoji_ver 集合）、會議日自動標記、兩版比對畫面（可篩構面、只看變更、列印） */
 var firebaseConfig = {
@@ -1022,7 +1023,7 @@ function verView(o){
   });
   Object.keys(o.rowmods||{}).forEach(function(k){
     var m = o.rowmods[k]; if (!m) return;
-    v["rm|"+k] = {sec:m.dim, label:"列設定 "+m.row, txt:(m.name?("名稱："+m.name):"")+(m.hidden?"\n（隱藏）":"")};
+    v["rm|"+k] = {sec:m.dim, label:"列設定 "+m.row, txt:(m.name?("名稱："+m.name):"")+(m.hidden?"\n（已刪除）":"")};
   });
   Object.keys(o.fixes||{}).forEach(function(k){
     var f = o.fixes[k]; if (!f || !f.on) return;
@@ -1709,7 +1710,7 @@ function render(){
          + '<button data-act="rowren" data-row="'+esc(r.id)+'">改名</button>'
          + '<button data-act="rowup" data-row="'+esc(r.id)+'">上移</button>'
          + '<button data-act="rowdn" data-row="'+esc(r.id)+'">下移</button>'
-         + '<button data-act="rowhide" data-row="'+esc(r.id)+'">隱藏</button>'
+         + '<button data-act="rowhide" data-row="'+esc(r.id)+'" style="color:#b00020;border-color:#b00020">刪除</button>'
          + '</div>';
     }
     h += '</td>';
@@ -1746,11 +1747,11 @@ function renderHid(){
   if (!structMode || curDim==="meet" || curDim==="huang" || curDim==="route"){ el.innerHTML = ""; return; }
   var hid = allRows(curDim, true).filter(function(r){ return r.hidden; });
   if (!hid.length){ el.innerHTML = ""; return; }
-  var h = '<div class="hidsec"><h3>已隱藏 '+hid.length+' 列</h3>';
+  var h = '<div class="hidsec"><h3>已刪除的列（'+hid.length+'）</h3>';
   hid.forEach(function(r){
     var m = rowmods[curDim+"_"+r.id] || {};
     h += '<div class="hrow"><span>'+esc(grpName(curDim,r.grp))+'　'+esc(r.name)+'</span>'
-       + '<span class="hw">'+esc(m.by||"")+' '+esc(m.at||"")+' 隱藏</span>'
+       + '<span class="hw">'+esc(m.by||"")+' '+esc(m.at||"")+' 刪除</span>'
        + '<button data-act="rowshow" data-row="'+esc(r.id)+'">復原</button></div>';
   });
   h += '</div>';
@@ -1895,8 +1896,9 @@ function doRowHide(dim, rowId, hide){
   if (!who()){ toast("請先選擇上方你的名字"); return; }
   if (hide && rowHasLock(dim, rowId)){ toast("此列有定案格，先解鎖"); return; }
   var nm = rowName(dim, rowId);
+  if (hide && !window.confirm("確定刪除「"+nm+"」？\n（可在下方「已刪除的列」復原，四格內容會保留）")) return;
   setRowMod(dim, rowId, {hidden:hide})
-    .then(function(){ addLog(hide ? "隱藏列" : "復原列", nm); }).catch(function(){});
+    .then(function(){ addLog(hide ? "刪除列" : "復原列", nm); }).catch(function(){});
 }
 function moveRow(dim, rowId, dir){
   if (!who()){ toast("請先選擇上方你的名字"); return; }
@@ -2801,7 +2803,7 @@ document.addEventListener("click", function(ev){
     curDim = hd2; stFilter = null; editingCell = null; panelCell = null; render();
     var hc2 = document.querySelector('#tbl td[data-cell="'+hd2+'_'+hr2+'_e"]');
     var htr = hc2 ? hc2.parentNode : null;
-    if (!htr){ toast("此列目前未顯示（可能已隱藏）"); return; }
+    if (!htr){ toast("此列目前未顯示（可能已刪除）"); return; }
     if (htr.scrollIntoView) htr.scrollIntoView({behavior:"smooth", block:"center"});
     htr.classList.add("hflash");
     setTimeout(function(){ if (htr) htr.classList.remove("hflash"); }, 1500);
