@@ -398,7 +398,7 @@ table.rt-xt{min-width:640px;font-size:13px;background:#fff;}
 <div class="wrap">
 
 <div class="topbar">
-  <span class="t">職務考績表 職掌共編</span><span class="v" id="ver">K1203-01</span>
+  <span class="t">職務考績表 職掌共編</span><span class="v" id="ver">K1203-02</span>
   <span class="pill" data-who="艋舺良">艋舺良</span>
   <span class="pill" data-who="沈協理">沈協理</span>
   <span class="pill" data-who="江副理">江副理</span>
@@ -427,6 +427,7 @@ table.rt-xt{min-width:640px;font-size:13px;background:#fff;}
 <div id="huangbox"></div>
 <div id="routebox"></div>
 <div id="schedbox"></div>
+<div id="distbox"></div>
 <div id="hidsec"></div>
 <div class="addrow" id="addrow"></div>
 
@@ -472,7 +473,8 @@ table.rt-xt{min-width:640px;font-size:13px;background:#fff;}
 /* K1022-01：黃總流程軸（新頁籤＋各構面對照灰區）、新增 4 列、4-1-4 與 4-2-3 預填；K1008-01 為前一版 */
 /* K1008-01：進度總表（點數字篩選）、頁籤狀態文字、列狀態標籤（已定案／待修正／討論中／未開始）、
    標記待修正（fix_ 文件，四格重新定案後自動解除）、狀態說明列；K0918-05 為前一版 */
-var CODE_VERSION = "K1203-01";
+var CODE_VERSION = "K1203-02";
+/* K1203-02：新增「停檢點分工」頁籤（唯讀：黃總 11/05 手稿 18 工項，直欄負責人、橫排施工階段）；K1203-01 為前一版 */
 /* K1203-01：會議紀錄新增第六次檢討會議（12/02）內建紀錄；K1202-01 為前一版 */
 /* K1202-01：新增「內控進度表」頁籤（唯讀圖：PERT 1202-8、說明表一、說明表二，圖檔在 sched/）；K1201-02 為前一版 */
 /* K1201-02：構面5 領導統御、構面6 個人行為態度 沿用原案＝換回 2024 原版四項（501～504、601～604，預設定案 12/01）；原新列預設移到「已刪除的列」可復原；K1201-01 為前一版 */
@@ -1441,7 +1443,7 @@ function renderOv(){
 
 /* ---------- 進度總表 ---------- */
 function renderSum(){
-  if (curDim==="huang" || curDim==="route" || curDim==="sched"){ document.getElementById("sumwrap").innerHTML = ""; return; }
+  if (curDim==="huang" || curDim==="route" || curDim==="sched" || curDim==="dist"){ document.getElementById("sumwrap").innerHTML = ""; return; }
   var h = '<div class="ovbar sumbar" data-act="sumtoggle">進度總表'
         + '<span class="tg">點數字跳到該構面並只顯示該狀態　點此'+(sumOpen?"收合":"展開")+'</span></div>';
   if (sumOpen){
@@ -1468,7 +1470,7 @@ function renderSum(){
 }
 function renderFlt(list){
   var el = document.getElementById("fltbar");
-  if (!stFilter || curDim==="meet" || curDim==="huang" || curDim==="route" || curDim==="sched"){ el.innerHTML = ""; return; }
+  if (!stFilter || curDim==="meet" || curDim==="huang" || curDim==="route" || curDim==="sched" || curDim==="dist"){ el.innerHTML = ""; return; }
   el.innerHTML = '<div class="fltbar"><span>目前只顯示：<b>'+esc(ST_NAME[stFilter])+'</b>（'+list.length+' 列）</span>'
     + '<button data-act="fltclr">顯示全部</button></div>';
 }
@@ -1483,6 +1485,7 @@ function renderTabs(){
   });
   h += '<div class="tab mt'+(curDim==="huang"?" on":"")+'" data-dim="huang">黃總流程軸</div>';
   h += '<div class="tab mt'+(curDim==="route"?" on":"")+'" data-dim="route">停檢點路線圖</div>';
+  h += '<div class="tab mt'+(curDim==="dist"?" on":"")+'" data-dim="dist">停檢點分工</div>';
   h += '<div class="tab mt'+(curDim==="sched"?" on":"")+'" data-dim="sched">內控進度表</div>';
   h += '<div class="tab mt'+(curDim==="meet"?" on":"")+'" data-dim="meet">會議紀錄</div>';
   document.getElementById("tabs").innerHTML = h;
@@ -1490,7 +1493,7 @@ function renderTabs(){
 function renderG24(){
   var d = DATA24_ITEMS[curDim];
   var box = document.getElementById("g24box");
-  if (!d || curDim==="meet" || curDim==="huang" || curDim==="route" || curDim==="sched"){ box.innerHTML = ""; return; }
+  if (!d || curDim==="meet" || curDim==="huang" || curDim==="route" || curDim==="sched" || curDim==="dist"){ box.innerHTML = ""; return; }
   var h = '<div class="g24"><div class="hd" data-act="g24toggle">2024 原始資料　'+esc(d.name)
         + '<span class="tg">項目與內容　唯讀　點此'+(g24open?"收合":"展開")+'</span></div>';
   if (g24open){
@@ -1549,7 +1552,7 @@ function renderHx2(){
 function renderHx(){
   var box = document.getElementById("hxbox");
   var list = HUANG.filter(function(x){ return x.dim===curDim; });
-  if (!list.length || curDim==="meet" || curDim==="huang" || curDim==="route" || curDim==="sched"){ box.innerHTML = ""; return; }
+  if (!list.length || curDim==="meet" || curDim==="huang" || curDim==="route" || curDim==="sched" || curDim==="dist"){ box.innerHTML = ""; return; }
   var stg = [];
   list.forEach(function(x){ if (stg.indexOf(x.stage)<0) stg.push(x.stage); });
   var h = '<div class="g24"><div class="hd" data-act="hxtoggle">黃總流程軸對照　'+esc(stg.join("、"))
@@ -1686,6 +1689,56 @@ function renderSched(){
   h += '</div>';
   box.innerHTML = h;
 }
+/* ---------- 停檢點分工（K1203-02，黃總 11/05 手稿 18 工項，唯讀） ---------- */
+var DIST_WHO = ["沈協理","劉副理","江副理","張副理"];
+var DIST_STAGE = ["地下基礎","結構體","裝修","臨時設施"];
+var DIST_ITEMS = [
+  [1,"基地測量","",0,0],[2,"擋土工程","連續壁、排樁、鋼軌樁",0,0],[3,"支撐工程","",0,0],[4,"土方","最終挖整地工程",0,0],
+  [5,"放樣工程","",1,1],[6,"鋼筋工程","",1,2],[7,"模板工程","",1,1],[8,"混凝土搗築及標高器工程","",1,3],
+  [9,"輕隔間工程","",2,1],[10,"門窗工程","鋁窗、防火、玄關、木門",2,2],[11,"防水工程","室內、外",2,2],[12,"泥作工程","室內、外",2,3],
+  [13,"磁磚工程","室內、外",2,3],[14,"金屬工程","包板、格柵、欄杆",2,1],[15,"石材工程","內、外牆",2,2],[16,"臨時水電工程","",3,3],
+  [17,"Epoxy 地坪工程","",2,2],[18,"BF 停車位工程","標線",2,2]
+];
+function renderDist(){
+  var box = document.getElementById("distbox");
+  if (curDim!=="dist"){ box.innerHTML = ""; return; }
+  var css = '<style>'
+    + '.dsw{display:flex;flex-direction:column;gap:8px;max-width:1100px}'
+    + '.dsr{display:grid;grid-template-columns:96px repeat(4,1fr);gap:8px;align-items:stretch}'
+    + '.dsb{border:1px solid #ECB744;border-radius:12px;padding:8px}'
+    + '.dsb1{background:#EEF3F9}.dsb2{background:#F8F2E6}'
+    + '.dshd{text-align:center;padding:8px 4px;border:1px solid #ECB744;border-radius:10px;background:#1B417D;color:#fff}'
+    + '.dshd b{display:block;font-size:16px}.dshd small{font-size:12.5px;color:#DCE4EF}'
+    + '.dssl{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:15px;font-weight:bold;color:#1B417D;border-right:1px solid #ECB744;padding-right:6px}'
+    + '.dssl small{font-size:12.5px;font-weight:normal;color:#5F5E5A}'
+    + '.dsc{display:flex;flex-direction:column;gap:6px}'
+    + '.dsi{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #D9D6CC;border-radius:8px;padding:6px 8px;font-size:14px;color:#2C2C2A;line-height:1.4;min-height:48px}'
+    + '.dsn{flex:none;width:26px;height:26px;border-radius:50%;background:#1B417D;color:#fff;font-size:12.5px;display:flex;align-items:center;justify-content:center}'
+    + '.dsd{display:block;font-size:12.5px;color:#5F5E5A}'
+    + '</style>';
+  var h = css + '<div class="hwrap"><div class="htl">停檢點分工<span>2026-11-05 黃總手稿 18 工項　直欄看負責人、橫排看施工階段</span></div><div class="dsw">';
+  h += '<div class="dsr" style="padding:0 9px"><div></div>';
+  DIST_WHO.forEach(function(w, wi){
+    var n = DIST_ITEMS.filter(function(x){ return x[4]===wi; }).length;
+    h += '<div class="dshd"><b>'+esc(w)+'</b><small>'+n+' 項</small></div>';
+  });
+  h += '</div>';
+  DIST_STAGE.forEach(function(st, si){
+    var n = DIST_ITEMS.filter(function(x){ return x[3]===si; }).length;
+    h += '<div class="dsr dsb '+(si%2?"dsb2":"dsb1")+'"><div class="dssl">'+esc(st)+'<small>'+n+' 項</small></div>';
+    DIST_WHO.forEach(function(w, wi){
+      h += '<div class="dsc">';
+      DIST_ITEMS.forEach(function(x){
+        if (x[3]!==si || x[4]!==wi) return;
+        h += '<div class="dsi"><span class="dsn">'+x[0]+'</span><div>'+esc(x[1])+(x[2]?'<span class="dsd">'+esc(x[2])+'</span>':'')+'</div></div>';
+      });
+      h += '</div>';
+    });
+    h += '</div>';
+  });
+  h += '</div><div style="margin-top:12px;font-size:13px;color:#555">黃總手稿：「請就各項工程停檢點自主檢查管理內容提出說明討論。」</div></div>';
+  box.innerHTML = h;
+}
 function renderMeets(){
   var box = document.getElementById("meetbox");
   if (curDim!=="meet"){ box.innerHTML = ""; return; }
@@ -1718,8 +1771,9 @@ function render(){
   renderHuang();
   renderRoute();
   renderSched();
+  renderDist();
   var tblbox = document.getElementById("tblbox");
-  if (curDim==="meet" || curDim==="huang" || curDim==="route" || curDim==="sched"){
+  if (curDim==="meet" || curDim==="huang" || curDim==="route" || curDim==="sched" || curDim==="dist"){
     renderFlt([]);
     tblbox.style.display = "none";
     document.getElementById("tbl").innerHTML = "";
@@ -1809,7 +1863,7 @@ function renderStructBtn(){
 function renderHid(){
   var el = document.getElementById("hidsec");
   if (!el) return;
-  if (!structMode || curDim==="meet" || curDim==="huang" || curDim==="route" || curDim==="sched"){ el.innerHTML = ""; return; }
+  if (!structMode || curDim==="meet" || curDim==="huang" || curDim==="route" || curDim==="sched" || curDim==="dist"){ el.innerHTML = ""; return; }
   var hid = allRows(curDim, true).filter(function(r){ return r.hidden; });
   if (!hid.length){ el.innerHTML = ""; return; }
   var h = '<div class="hidsec"><h3>已刪除的列（'+hid.length+'）</h3>';
