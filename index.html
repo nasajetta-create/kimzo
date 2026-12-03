@@ -426,6 +426,7 @@ table.rt-xt{min-width:640px;font-size:13px;background:#fff;}
 <div id="meetbox"></div>
 <div id="huangbox"></div>
 <div id="routebox"></div>
+<div id="schedbox"></div>
 <div id="hidsec"></div>
 <div class="addrow" id="addrow"></div>
 
@@ -472,7 +473,8 @@ table.rt-xt{min-width:640px;font-size:13px;background:#fff;}
 /* K1008-01：進度總表（點數字篩選）、頁籤狀態文字、列狀態標籤（已定案／待修正／討論中／未開始）、
    標記待修正（fix_ 文件，四格重新定案後自動解除）、狀態說明列；K0918-05 為前一版 */
 var CODE_VERSION = "K1203-01";
-/* K1203-01：會議紀錄新增第六次檢討會議（12/02）內建紀錄；K1201-02 為前一版 */
+/* K1203-01：會議紀錄新增第六次檢討會議（12/02）內建紀錄；K1202-01 為前一版 */
+/* K1202-01：新增「內控進度表」頁籤（唯讀圖：PERT 1202-8、說明表一、說明表二，圖檔在 sched/）；K1201-02 為前一版 */
 /* K1201-02：構面5 領導統御、構面6 個人行為態度 沿用原案＝換回 2024 原版四項（501～504、601～604，預設定案 12/01）；原新列預設移到「已刪除的列」可復原；K1201-01 為前一版 */
 /* K1201-01：六構面編輯架構「隱藏」改名「刪除」（跳確認）、下方改「已刪除的列」可復原；資料仍是 rowmod hidden，四格內容保留；K1125-01 為前一版 */
 /* K1125-01：構面4 新增「黃總 11/25 考核手稿對照」灰區（唯讀）：階段結算、異常合約變更單時效性、數量核算及計價控管，含 A～F 分級對照（評分基準第二輪用，討論中）；第二頁人均產值、季預算檢討待補；K1120-06 為前一版 */
@@ -1439,7 +1441,7 @@ function renderOv(){
 
 /* ---------- 進度總表 ---------- */
 function renderSum(){
-  if (curDim==="huang" || curDim==="route"){ document.getElementById("sumwrap").innerHTML = ""; return; }
+  if (curDim==="huang" || curDim==="route" || curDim==="sched"){ document.getElementById("sumwrap").innerHTML = ""; return; }
   var h = '<div class="ovbar sumbar" data-act="sumtoggle">進度總表'
         + '<span class="tg">點數字跳到該構面並只顯示該狀態　點此'+(sumOpen?"收合":"展開")+'</span></div>';
   if (sumOpen){
@@ -1466,7 +1468,7 @@ function renderSum(){
 }
 function renderFlt(list){
   var el = document.getElementById("fltbar");
-  if (!stFilter || curDim==="meet" || curDim==="huang" || curDim==="route"){ el.innerHTML = ""; return; }
+  if (!stFilter || curDim==="meet" || curDim==="huang" || curDim==="route" || curDim==="sched"){ el.innerHTML = ""; return; }
   el.innerHTML = '<div class="fltbar"><span>目前只顯示：<b>'+esc(ST_NAME[stFilter])+'</b>（'+list.length+' 列）</span>'
     + '<button data-act="fltclr">顯示全部</button></div>';
 }
@@ -1481,13 +1483,14 @@ function renderTabs(){
   });
   h += '<div class="tab mt'+(curDim==="huang"?" on":"")+'" data-dim="huang">黃總流程軸</div>';
   h += '<div class="tab mt'+(curDim==="route"?" on":"")+'" data-dim="route">停檢點路線圖</div>';
+  h += '<div class="tab mt'+(curDim==="sched"?" on":"")+'" data-dim="sched">內控進度表</div>';
   h += '<div class="tab mt'+(curDim==="meet"?" on":"")+'" data-dim="meet">會議紀錄</div>';
   document.getElementById("tabs").innerHTML = h;
 }
 function renderG24(){
   var d = DATA24_ITEMS[curDim];
   var box = document.getElementById("g24box");
-  if (!d || curDim==="meet" || curDim==="huang" || curDim==="route"){ box.innerHTML = ""; return; }
+  if (!d || curDim==="meet" || curDim==="huang" || curDim==="route" || curDim==="sched"){ box.innerHTML = ""; return; }
   var h = '<div class="g24"><div class="hd" data-act="g24toggle">2024 原始資料　'+esc(d.name)
         + '<span class="tg">項目與內容　唯讀　點此'+(g24open?"收合":"展開")+'</span></div>';
   if (g24open){
@@ -1546,7 +1549,7 @@ function renderHx2(){
 function renderHx(){
   var box = document.getElementById("hxbox");
   var list = HUANG.filter(function(x){ return x.dim===curDim; });
-  if (!list.length || curDim==="meet" || curDim==="huang" || curDim==="route"){ box.innerHTML = ""; return; }
+  if (!list.length || curDim==="meet" || curDim==="huang" || curDim==="route" || curDim==="sched"){ box.innerHTML = ""; return; }
   var stg = [];
   list.forEach(function(x){ if (stg.indexOf(x.stage)<0) stg.push(x.stage); });
   var h = '<div class="g24"><div class="hd" data-act="hxtoggle">黃總流程軸對照　'+esc(stg.join("、"))
@@ -1663,6 +1666,26 @@ function cellHtml(key){
   h += '<button class="cbtn'+(n?" has":"")+'" data-act="cmt">註'+(n?" "+n:"")+'</button></div>';
   return h;
 }
+/* ---------- K1202-01 內控進度表（黃總「金藏內控進度表原則」，唯讀圖；依 1125黃總手稿\內控進度表_手稿校正定案.md） ---------- */
+var SCHED_IMGS = [
+  ["sched/PERT_1202-8.png","PERT 全圖","1202-8　順打、26 個節點　逆打另畫一套，之後再做"],
+  ["sched/explain1_1202.png","說明表一　連續壁、排樁","工期欄待補充；排樁口徑級距二待確認"],
+  ["sched/explain2_1202.png","說明表二　BF 軀體逐日排程","A 連續壁 19 天、B 排樁型鋼樁 24 天"]
+];
+function renderSched(){
+  var box = document.getElementById("schedbox");
+  if (curDim!=="sched"){ box.innerHTML = ""; return; }
+  var h = '<div class="hwrap"><div class="htl">金藏內控進度表原則<span>2026-11-25 黃總手稿　12/02 校正定稿　點圖可開原尺寸放大</span></div>';
+  SCHED_IMGS.forEach(function(x, i){
+    h += '<div style="margin:14px 0 6px;font-weight:bold;color:#1B417D">'+(i+1)+'. '+esc(x[1])
+       + '<span style="font-weight:normal;color:#555;font-size:12.5px;margin-left:10px">'+esc(x[2])+'</span></div>';
+    h += '<a href="'+esc(x[0])+'?v='+CODE_VERSION+'" target="_blank" rel="noopener"><img src="'+esc(x[0])+'?v='+CODE_VERSION
+       + '" alt="'+esc(x[1])+'" style="width:100%;max-width:960px;display:block;border:1px solid #ddd;background:#fff"></a>';
+  });
+  h += '<div style="margin-top:12px;font-size:12.5px;color:#555;line-height:1.6">待與黃總討論：1. 說明表一連續壁、排樁各級距工期天數　2. 排樁口徑級距二對應哪一級　3. 8 擋土施工、1 拆屋手稿未寫的工期是否補</div>';
+  h += '</div>';
+  box.innerHTML = h;
+}
 function renderMeets(){
   var box = document.getElementById("meetbox");
   if (curDim!=="meet"){ box.innerHTML = ""; return; }
@@ -1694,8 +1717,9 @@ function render(){
   renderMeets();
   renderHuang();
   renderRoute();
+  renderSched();
   var tblbox = document.getElementById("tblbox");
-  if (curDim==="meet" || curDim==="huang" || curDim==="route"){
+  if (curDim==="meet" || curDim==="huang" || curDim==="route" || curDim==="sched"){
     renderFlt([]);
     tblbox.style.display = "none";
     document.getElementById("tbl").innerHTML = "";
@@ -1785,7 +1809,7 @@ function renderStructBtn(){
 function renderHid(){
   var el = document.getElementById("hidsec");
   if (!el) return;
-  if (!structMode || curDim==="meet" || curDim==="huang" || curDim==="route"){ el.innerHTML = ""; return; }
+  if (!structMode || curDim==="meet" || curDim==="huang" || curDim==="route" || curDim==="sched"){ el.innerHTML = ""; return; }
   var hid = allRows(curDim, true).filter(function(r){ return r.hidden; });
   if (!hid.length){ el.innerHTML = ""; return; }
   var h = '<div class="hidsec"><h3>已刪除的列（'+hid.length+'）</h3>';
